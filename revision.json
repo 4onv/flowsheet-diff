@@ -1,0 +1,47 @@
+{
+  "fluid": {
+    "model": "SRK",
+    "temperature": 300,
+    "pressure": 5,
+    "mixingRule": "classic",
+    "components": {
+      "methane": 0.8,
+      "ethane": 0.1,
+      "propane": 0.1
+    }
+  },
+  "process": [
+    {
+      "name": "Feed",
+      "type": "Stream",
+      "properties": {
+        "flowRate": [
+          100000,
+          "kg/hr"
+        ]
+      }
+    },
+    {
+      "name": "K1",
+      "type": "Compressor",
+      "inlet": "Feed",
+      "properties": {
+        "outletPressure": 25,
+        "isentropicEfficiency": 0.75
+      }
+    },
+    {
+      "name": "V1",
+      "type": "Separator",
+      "inlet": "K1.outlet"
+    },
+    {
+      "name": "E1",
+      "type": "Cooler",
+      "inlet": "V1.gasOut",
+      "properties": {
+        "outletTemperature": 300
+      }
+    }
+  ]
+}

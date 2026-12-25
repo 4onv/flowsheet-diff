@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flowsheet Diff · Process revision review</title>
+<style>
+:root{--ink:#192e46;--muted:#526477;--line:#cbd6e0;--blue:#194bbc;--green:#006858;--red:#a64726}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:var(--ink);font:16px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header,main,footer{width:min(1220px,94%);margin:auto}
+header,.row,nav,footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:720;font-size:24px;letter-spacing:-.9px}
+button,.button,select,input{font:600 14px/1.4 "Segoe UI",Arial,sans-serif;color:inherit;border:1px solid #b7c6d6;background:white;padding:9px 13px;border-radius:7px;cursor:pointer;text-decoration:none}
+button:hover,.button:hover,select:hover{border-color:var(--blue);color:var(--blue)}
+.primary{color:white;background:var(--blue);border-color:var(--blue)}
+.primary:hover{background:#15377e;color:white}
+:focus-visible{outline:3px solid #ce6300;outline-offset:2px}
+:disabled{opacity:.6;cursor:wait}
+h1,h2,p,h3{margin:0}
+h1{font-size:clamp(26px,3vw,36px);letter-spacing:-1px;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.4px}
+h3{font-size:15px}
+.intro{padding:24px 0}
+.intro p{color:var(--muted);margin-top:5px}
+#source{font-size:14px;color:#395272;background:#e1e9f4;border-radius:18px;padding:7px 14px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+section,aside{min-width:0}
+.filters{padding:17px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+input{font-weight:400;flex:1;min-width:130px;cursor:text}
+#tally{font-size:14px;color:var(--muted)}
+.labels,.item{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;text-align:left}
+.labels{background:#edf2f8;color:#425976;font-size:14px;padding:10px 20px}
+#changes{max-height:620px;overflow:auto}
+.item{width:100%;padding:16px 20px;border:0;border-bottom:1px solid #e2e8ef;border-radius:0;font-weight:400;font-size:15px;min-height:84px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.item strong{font-size:16px;display:block;margin-bottom:4px}
+.item small{color:var(--muted);font-size:13px}
+.item:hover{background:#f3f6fb;color:var(--ink)}
+.item[aria-pressed=true]{box-shadow:inset 4px 0 var(--blue);background:#e6eeff}
+.item:focus-visible{outline-offset:-3px}
+.item .value{white-space:pre-wrap}
+.value{font:500 15px/1.5 Consolas,"Courier New",monospace}
+.before{color:var(--red)}.after{color:var(--green)}
+aside{background:#112e52;color:white;padding:25px;overflow-wrap:anywhere}
+aside small{color:#bfd5ed;font-size:14px}
+#location{font-size:24px;letter-spacing:-.4px;margin:4px 0 18px}
+.block{padding:14px 0;border-top:1px solid #45617e}
+.block .row{justify-content:flex-start}
+.pointer{font:13px/1.5 Consolas,monospace;color:#bed3ed;white-space:pre-wrap}
+pre{margin:6px 0 0;white-space:pre-wrap;max-height:230px;overflow:auto;font:16px/1.35 Consolas,monospace;overflow-wrap:anywhere}
+#old{color:#ffbf99}#new{color:#8fe9d3}
+#reach{border-top:1px solid #45617e;padding-top:15px}
+#reach p{font-size:14px;color:#c4d7ed;margin:7px 0}
+#reach ol{display:flex;flex-wrap:wrap;list-style:none;margin:0;padding:0;gap:6px}
+#reach li{display:flex;align-items:center;gap:6px;background:#25476b;border:1px solid #547697;padding:4px 10px;border-radius:4px;font-size:14px}
+#reach li:before{content:'';display:inline-block;border:1px solid currentColor;width:8px;height:12px;border-radius:5px}
+#empty{padding:28px}
+details{margin:18px 0}
+details p{margin:10px 0;max-width:85ch}
+summary{font-weight:600;color:var(--blue);cursor:pointer}
+#warnings{background:#fff2d8;border-radius:7px;padding:14px;margin-top:16px;overflow-wrap:anywhere}
+#warnings summary{color:#783e14}
+footer{font-size:14px;color:var(--muted);padding:12px 0 25px}
+a{color:var(--blue)}
+dialog{color:inherit;border:0;border-radius:14px;width:min(1060px,96%);padding:22px}
+dialog::backdrop{background:#0a223799}
+dialog p{margin:12px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair>div{min-width:0}
+textarea{width:100%;height:min(46vh,450px);white-space:pre;margin:10px 0;font:14px/1.5 Consolas,monospace;border-radius:6px;border:1px solid #abbdd3;padding:12px;resize:vertical}
+#error{color:var(--red);font-weight:600;overflow-wrap:anywhere}
+@media(max-width:940px){.workspace,.pair{grid-template-columns:1fr}textarea{height:180px}#changes{max-height:400px}}
+@media(max-width:560px){header,.intro{padding:14px 0}.filters{padding:11px}.labels,.item{gap:8px;padding:12px;font-size:13px;grid-template-columns:1.25fr 1fr 1fr}.item strong,.value{font-size:14px}aside,dialog{padding:15px}button,.button,select,input{padding:8px;font-size:13px}nav{gap:6px}.item small{font-size:12px}#tally{width:100%}}
+@media print{nav,.filters,footer,aside,#guide{display:none}body{background:white}.workspace{display:block;overflow:visible}#changes{max-height:none;overflow:visible}.item{break-inside:avoid}.item .value{font-size:12px}.item[aria-pressed=true]{box-shadow:none;background:white}}
+</style></head><body>
+<header><div class="brand"><svg width="42" height="38" fill="none" stroke="#194bbc" stroke-width="2.6" viewBox="0 0 42 38" aria-hidden="true"><path d="M0 17h8m12 0h8V8h12M28 17v12h12M35 3l5 5-5 5M35 24l5 5-5 5"/><rect x="8" y="3" width="12" height="31" rx="6"/><path d="M8 22h12"/></svg>Flowsheet Diff</div>
+<nav><button class="primary" id="load">Compare files</button><a class="button" id="save" download="flowsheet-diff.json">Save JSON</a><button id="print">Print list</button></nav></header>
+<main>
+<div class="intro row"><div><h1 id="headline">Review process revisions</h1><p id="summary"></p></div><span id="source"></span></div>
+<div class="workspace">
+<section aria-label="Revision changes">
+<div class="filters"><input id="search" type="search" aria-label="Filter equipment and fields" placeholder="Find a unit or field"><select id="kind" aria-label="Change category"><option value="">All changes</option></select><span id="tally" role="status"></span></div>
+<div class="labels"><b>Equipment / field</b><b>Base</b><b>Revision</b></div>
+<div id="changes"></div><p id="empty" hidden></p>
+</section>
+<aside aria-live="polite" aria-label="Change details">
+<small id="category"></small><h2 id="location"></h2>
+<div id="detail">
+<div class="block"><div class="row"><h3>Base</h3><span class="pointer" id="oldPath"></span></div><pre id="old" tabindex="0"></pre></div>
+<div class="block"><div class="row"><h3>Revision</h3><span class="pointer" id="newPath"></span></div><pre id="new" tabindex="0"></pre></div>
+<div id="reach"></div>
+</div></aside></div>
+<details id="warnings" hidden open><summary id="wtitle"></summary><ul id="issues"></ul></details>
+<details id="guide"><summary>What does this comparison cover?</summary>
+<p>Use two NeqSim-style JSON inputs with a top-level process array. Units match by exact name. A rename appears as a removal and addition. Values and units are compared as written, without conversion. Equipment order is reported separately.</p>
+<p>Downstream lists follow inlet and inlets references only. They show where to look next. They do not validate port names, represent control dependencies or predict simulation results. A list can be incomplete if an inlet is unresolved.</p>
+<p>Filters only change the visible list. Print uses the visible rows and abbreviated values. Saved JSON includes every change and full changed values. Treat it as sensitive project data.</p></details></main>
+<footer><span>Files are compared locally. No simulation or upload.</span><a href="https://github.com/4onv/flowsheet-diff">Source and CLI</a></footer>
+<dialog id="editor" aria-labelledby="title"><div class="row"><h2 id="title">Compare process inputs</h2><button id="cancel">Cancel</button></div>
+<p>Open or paste UTF-8 JSON with a process array. Each unit needs a unique name and a type. Up to 500 kB per file.</p>
+<div class="pair"><div><div class="row"><label for="a">Base JSON</label><button id="pickA">Open base</button></div><input type="file" hidden id="fileA" accept=".json"><textarea id="a" spellcheck="false"></textarea></div>
+<div><div class="row"><label for="b">Revision JSON</label><button id="pickB">Open revision</button></div><input type="file" hidden id="fileB" accept=".json"><textarea id="b" spellcheck="false"></textarea></div></div>
+<p id="error" role="alert"></p><div class="row"><nav><button id="example">Synthetic example</button><button id="swap">Swap sides</button></nav><button id="run" class="primary">Compare revisions</button></div></dialog>
+<script type="application/json" id="base">{
+  "fluid": {
+    "model": "SRK",
+    "temperature": 300,
+    "pressure": 5,
+    "mixingRule": "classic",
+    "components": {
+      "methane": 0.85,
+      "ethane": 0.1,
+      "propane": 0.05
+    }
+  },
+  "process": [
+    {
+      "name": "Feed",
+      "type": "Stream",
+      "properties": {
+        "flowRate": [
+          100000,
+          "kg/hr"
+        ]
+      }
+    },
+    {
+      "name": "K1",
+      "type": "Compressor",
+      "inlet": "Feed",
+      "properties": {
+        "outletPressure": 20,
+        "isentropicEfficiency": 0.75
+      }
+    },
+    {
+      "name": "E1",
+      "type": "Cooler",
+      "inlet": "K1.outlet",
+      "properties": {
+        "outletTemperature": 300
+      }
+    }
+  ]
+}</script>
+<script type="application/json" id="revision">{
+  "fluid": {
+    "model": "SRK",
+    "temperature": 300,
+    "pressure": 5,
+    "mixingRule": "classic",
+    "components": {
+      "methane": 0.8,
+      "ethane": 0.1,
+      "propane": 0.1
+    }
+  },
+  "process": [
+    {
+      "name": "Feed",
+      "type": "Stream",
+      "properties": {
+        "flowRate": [
+          100000,
+          "kg/hr"
+        ]
+      }
+    },
+    {
+      "name": "K1",
+      "type": "Compressor",
+      "inlet": "Feed",
+      "properties": {
+        "outletPressure": 25,
+        "isentropicEfficiency": 0.75
+      }
+    },
+    {
+      "name": "V1",
+      "type": "Separator",
+      "inlet": "K1.outlet"
+    },
+    {
+      "name": "E1",
+      "type": "Cooler",
+      "inlet": "V1.gasOut",
+      "properties": {
+        "outletTemperature": 300
+      }
+    }
+  ]
+}</script>
+<script src="diff.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const base=$('base').textContent,revision=$('revision').textContent;
+const render=(side,pretty=false)=>side?JSON.stringify(side.value,null,pretty?2:0):'Absent';
+function el(kind,text,cls){
+  const node=document.createElement(kind);
+  node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+}
+let report,left,right,active;
+function inspect(c,button){
+  active?.setAttribute('aria-pressed','false');
+  active=button;
+  active?.setAttribute('aria-pressed','true');
+  $('detail').hidden=!c;
+  $('location').textContent=c?(c.name??'Model')+(c.path?' / '+c.path.slice(1).split('/').join(' / '):''):'No change selected';
+  $('category').textContent=c?c.kind+' change':'';
+  if(!c)return;
+  for(const [key,value] of [['old',c.before],['new',c.after]]){
+    $(key).textContent=render(value,true);
+    $(key).scrollTop=0;
+    $(key+'Path').textContent=value?.pointer??'';
+  }
+  const box=$('reach');
+  box.replaceChildren();
+  const impact=report.impact.find(i=>i.name===c.name);
+  if(!impact){
+    box.append(el('p',c.kind==='Order'?'Only the relative order of retained units is shown.':'Model settings can affect multiple units. Review the full flowsheet.'));
+    return;
+  }
+  box.append(el('h3','Downstream equipment'));
+  for(const [side,label] of [['before','Base'],['after','Revision']]){
+    const list=el('ol','');
+    box.append(el('p',label+' · '+impact[side].length+' reachable'));
+    for(const name of impact[side])list.append(el('li',name));
+    box.append(list);
+  }
+  box.append(el('p','Traced from inlet references. Actual effects require a simulation.'));
+}
+function list(){
+  const q=$('search').value.trim().toLowerCase(),kind=$('kind').value,container=$('changes');
+  const rows=report.changes.filter(c=>(!kind||c.kind===kind)&&
+    ((c.name??'Model')+' '+c.path).toLowerCase().includes(q));
+  container.replaceChildren();container.scrollTop=0;
+  $('tally').textContent=rows.length+' of '+report.changes.length;
+  $('empty').hidden=!!rows.length;
+  $('empty').textContent=report.hasChanges?'No matches. Clear the search or change the filter.':'No differences in the supplied process inputs.';
+  for(const c of rows){
+    const button=el('button','','item'),label=el('span','');
+    const field=el('small','');
+    const parts=c.path?c.path.slice(1).split('/'):[c.kind];
+    parts.forEach((part,i)=>{
+      if(i)field.append('/',document.createElement('wbr'));
+      field.append(part);
+    });
+    label.append(el('strong',c.name??'Model'),field);
+    button.append(label);
+    for(const side of ['before','after']){
+      const x=c[side],text=x&&c.name!==null&&!c.path?x.value.type:render(x);
+      button.append(el('span',text.length>45?text.slice(0,44)+'…':text,'value '+side));
+    }
+    button.setAttribute('aria-pressed','false');
+    button.onclick=()=>inspect(c,button);
+    container.append(button);
+  }
+  inspect(rows[0],container.firstElementChild);
+}
+function run(a,b){
+  const next=FlowsheetDiff.compare(a,b);
+  report=next;left=a;right=b;
+  $('source').textContent=a.trim()===base.trim()&&b.trim()===revision.trim()?'Synthetic compressor example':'Local comparison';
+  const count=report.changes.length;
+  $('headline').textContent=count===0?'No changes found':count+(count===1?' change':' changes')+' to review';
+  $('summary').textContent=report.baseCount+' units in base, '+report.revisionCount+' in revision. Select a change for source paths and downstream equipment.';
+  $('search').value='';
+  $('kind').replaceChildren(new Option('All changes',''));
+  for(const kind of new Set(report.changes.map(c=>c.kind)))$('kind').add(new Option(kind,kind));
+  const warnings=$('issues');
+  warnings.replaceChildren();
+  for(const [key,label] of [['before','Base'],['after','Revision']])for(const w of report.warnings[key]){
+    warnings.append(el('li',label+' · '+w.name+' · '+w.reason+' ('+w.key+') '+(w.ref??'')));
+  }
+  $('warnings').hidden=!warnings.childElementCount;
+  $('warnings').open=true;
+  $('wtitle').textContent='Check inlet references ('+warnings.childElementCount+')';
+  if($('save').href)URL.revokeObjectURL($('save').href);
+  $('save').href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  list();
+}
+$('search').oninput=$('kind').onchange=list;
+$('print').onclick=()=>window.print();
+$('load').onclick=()=>{$('a').value=left;$('b').value=right;$('error').textContent='';$('editor').showModal()};
+$('cancel').onclick=()=>$('editor').close();
+$('example').onclick=()=>{$('a').value=base;$('b').value=revision;$('error').textContent=''};
+$('swap').onclick=()=>{[$('a').value,$('b').value]=[$('b').value,$('a').value];$('error').textContent=''};
+$('run').onclick=()=>{
+  try{run($('a').value,$('b').value);$('editor').close()}
+  catch(e){$('error').textContent=e.message}
+};
+for(const key of ['A','B']){
+  const file=$('file'+key),input=$(key.toLowerCase());
+  $('pick'+key).onclick=()=>file.click();
+  file.onchange=async()=>{
+    const f=file.files[0];if(!f)return;
+    const controls=$('editor').querySelectorAll('button,textarea');
+    controls.forEach(c=>c.disabled=true);
+    try{
+      if(f.size>FlowsheetDiff.limit)throw Error('Use a file up to 500 kB.');
+      input.value=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+      $('error').textContent='';
+    }catch(e){$('error').textContent=e.message}
+    finally{controls.forEach(c=>c.disabled=false);file.value=''}
+  };
+}
+run(base,revision);
+</script></body></html>
